@@ -146,3 +146,6 @@ redundant_pub_crate = "allow"
 significant_drop_in_scrutinee = "allow"
 significant_drop_tightening = "allow"
 too_long_first_doc_paragraph = "allow"
+
+[patch."https://github.com/alloy-rs/evm2"]
+evm2 = { git = "https://github.com/Ironlight-Group/evm2", rev = "cc1ca9be38a2a99e4be07e86b48dbf3d334ef536" }
