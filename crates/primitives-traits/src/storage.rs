@@ -1,8 +1,8 @@
 use alloy_primitives::{B256, U256};
-pub use evm2::{AccountKey, AccountKeyMap, WordIndex, WordIndexMap};
+pub use evm2::{account_key, AccountKey, AccountKeyMap, WordIndex, WordIndexMap};
 
 #[cfg(feature = "reth-codec")]
-const WORD_INDEX_LEN: usize = WordIndex::BYTES;
+const WORD_INDEX_LEN: usize = size_of::<WordIndex>();
 
 /// Trait for `DupSort` table values that contain a subkey.
 ///
@@ -103,13 +103,14 @@ impl reth_codecs::Compact for StorageEntry {
         B: bytes::BufMut + AsMut<[u8]>,
     {
         // for now put full bytes and later compress it.
-        buf.put_slice(&self.key.to_be_bytes::<WORD_INDEX_LEN>());
+        buf.put_slice(&self.key.to_be_bytes());
         self.value.to_compact(buf) + WORD_INDEX_LEN
     }
 
     fn from_compact(buf: &[u8], len: usize) -> (Self, &[u8]) {
-        let key = WordIndex::from_be_slice(&buf[..WORD_INDEX_LEN]);
-        let (value, out) = U256::from_compact(&buf[WORD_INDEX_LEN..], len - WORD_INDEX_LEN);
+        let (key, rest) = buf.split_first_chunk().expect("a storage entry starts with its key");
+        let key = WordIndex::from_be_bytes(*key);
+        let (value, out) = U256::from_compact(rest, len - WORD_INDEX_LEN);
         (Self { key, value }, out)
     }
 }
@@ -144,13 +145,13 @@ mod tests {
 
     #[test]
     fn storage_entry_round_trips() {
-        for key in [WordIndex::ZERO, WordIndex::from(7), WordIndex::MAX] {
+        for key in [WordIndex::MIN, 7, WordIndex::MAX] {
             for value in [U256::ZERO, U256::from(1), U256::MAX] {
                 let entry = StorageEntry::new(key, value);
                 let mut buf = Vec::new();
                 let len = entry.to_compact(&mut buf);
                 assert_eq!(len, buf.len());
-                assert_eq!(buf[..WORD_INDEX_LEN], key.to_be_bytes::<WORD_INDEX_LEN>());
+                assert_eq!(buf[..WORD_INDEX_LEN], key.to_be_bytes());
                 assert_eq!(StorageEntry::from_compact(&buf, len), (entry, &[][..]));
             }
         }
