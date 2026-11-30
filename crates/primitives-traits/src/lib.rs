@@ -173,8 +173,9 @@ pub mod proofs;
 
 mod storage;
 pub use storage::{
-    account_key, AccountKey, AccountKeyMap, HashedStorageEntry, StorageEntry, ValueWithSubKey,
-    WordIndex, WordIndexMap,
+    account_key, hashed_account_key, hashed_word_index, word_index, word_slot, AccountKey,
+    AccountKeyMap, HashedStorageEntry, SlotOutOfRange, StorageEntry, StorageKey, ValueWithSubKey,
+    WordIndex, WordIndexMap, ACCOUNT_KEY_LEN, WORD_INDEX_LEN,
 };
 
 pub mod sync;

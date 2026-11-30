@@ -1,8 +1,8 @@
-use alloy_primitives::{B256, U256};
-pub use evm2::{account_key, AccountKey, AccountKeyMap, WordIndex, WordIndexMap};
-
-#[cfg(feature = "reth-codec")]
-const WORD_INDEX_LEN: usize = size_of::<WordIndex>();
+use alloy_primitives::{keccak256, B256, U256};
+pub use evm2::{
+    account_key, word_index, word_slot, AccountKey, AccountKeyMap, SlotOutOfRange, StorageKey,
+    WordIndex, WordIndexMap, ACCOUNT_KEY_LEN, WORD_INDEX_LEN,
+};
 
 /// Trait for `DupSort` table values that contain a subkey.
 ///
@@ -93,6 +93,21 @@ impl From<(B256, U256)> for HashedStorageEntry {
     }
 }
 
+/// Returns the hashed owner of `account`'s storage: keccak256 of its 4-byte big-endian id.
+///
+/// Storage keeps no hashed state. Hashed post-states and proof targets built from execution keep
+/// storage under this and [`hashed_word_index`]; accounts stay under `keccak256(address)`.
+#[inline]
+pub fn hashed_account_key(account: AccountKey) -> B256 {
+    keccak256(account.to_be_bytes())
+}
+
+/// Returns the hashed storage slot of `word`: keccak256 of its 4-byte big-endian index.
+#[inline]
+pub fn hashed_word_index(word: WordIndex) -> B256 {
+    keccak256(word.to_be_bytes())
+}
+
 // NOTE: Removing reth_codec and manually encode subkey
 // and compress second part of the value. If we have compression
 // over whole value (Even SubKey) that would mess up fetching of values with seek_by_key_subkey
@@ -138,8 +153,22 @@ impl reth_codecs::Compact for HashedStorageEntry {
 #[cfg(feature = "reth-codec")]
 reth_codecs::impl_compression_for_compact!(HashedStorageEntry);
 
-#[cfg(all(test, feature = "reth-codec"))]
+#[cfg(test)]
 mod tests {
+    use super::*;
+    use alloy_primitives::b256;
+
+    #[test]
+    fn hashed_keys_hash_the_four_byte_big_endian_id() {
+        // `cast keccak 0x01020304`
+        let expected = b256!("0xa6885b3731702da62e8e4a8f584ac46a7f6822f4e2ba50fba902f67b1588d23b");
+        assert_eq!(hashed_account_key(0x0102_0304), expected);
+        assert_eq!(hashed_word_index(0x0102_0304), expected);
+    }
+}
+
+#[cfg(all(test, feature = "reth-codec"))]
+mod codec_tests {
     use super::*;
     use reth_codecs::Compact;
 
