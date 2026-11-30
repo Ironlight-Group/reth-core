@@ -172,7 +172,10 @@ pub use alloy_primitives::{logs_bloom, Log, LogData};
 pub mod proofs;
 
 mod storage;
-pub use storage::{HashedStorageEntry, StorageEntry, ValueWithSubKey};
+pub use storage::{
+    AccountKey, AccountKeyMap, HashedStorageEntry, StorageEntry, ValueWithSubKey, WordIndex,
+    WordIndexMap,
+};
 
 pub mod sync;
 

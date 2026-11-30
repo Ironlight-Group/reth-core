@@ -1,5 +1,5 @@
 use alloy_primitives::{B256, U256};
-use evm2::WordIndex;
+pub use evm2::{AccountKey, AccountKeyMap, WordIndex, WordIndexMap};
 
 #[cfg(feature = "reth-codec")]
 const WORD_INDEX_LEN: usize = WordIndex::BYTES;
